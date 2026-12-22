@@ -1,6 +1,6 @@
 var express = require("express");
 var router = express.Router();
-const request = require("request");
+const request = require("../lib/request");
 const config = require("./../public/conf/config.json");
 
 /* GET users listing. */
