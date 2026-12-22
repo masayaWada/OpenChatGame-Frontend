@@ -57,5 +57,5 @@ block content
                   img(src="/images/job-fox.svg" alt="Bootstrap" width="18" height="18")
     //管理者の場合表示
     if myInfoHoge.job_name === '管理者'
-      button(class="w-100 btn btn-lg btn-primary" type="button" onclick="location.href='/wereWolfGame/standby/0/REDACTED'") ゲーム準備
+      button(class="w-100 btn btn-lg btn-primary" type="button" onclick="location.href='/wereWolfGame/standby/0/" + userInfo.password + "'") ゲーム準備
       p ※役職ごとの人数の変更、メンバー追加削除はDBを直接書き換える(アプデするから許して🙇)

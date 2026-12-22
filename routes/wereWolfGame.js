@@ -2,6 +2,27 @@ var express = require("express");
 var router = express.Router();
 const request = require("../lib/request");
 const axios = require("axios");
+const crypto = require("crypto");
+const config = require("./../public/conf/config.json");
+
+// 管理者のパスワードと、バックエンドの管理用 API キーは public/conf/config.json に書く（リポジトリには入れない）。
+//   adminPassword: 管理者として入るときのパスワード（ログイン画面で ID 0 と一緒に入れる。英数字で）
+//   adminApiKey:   バックエンドの secret_keys 表の secret_key と同じ値
+function adminApiKey() {
+  return encodeURIComponent(config.adminApiKey || "");
+}
+function adminPathPassword() {
+  return encodeURIComponent(config.adminPassword || "");
+}
+// URL の :adminPassword が設定と一致するときだけ管理者の画面を出す。違えば次のルート（一般の利用者用）へ
+function requireAdmin(req, res, next) {
+  const expected = config.adminPassword;
+  if (typeof expected !== "string" || expected.length === 0) return next("route");
+  const a = crypto.createHash("sha256").update(String(req.params.adminPassword)).digest();
+  const b = crypto.createHash("sha256").update(expected).digest();
+  if (!crypto.timingSafeEqual(a, b)) return next("route");
+  next();
+}
 
 /* GET users listing. */
 router.get("/", function (req, res, next) {
@@ -27,38 +48,38 @@ router.get("/login", function (req, res, next) {
 
 //以下、管理者用===================================================
 // ゲーム準備
-router.get("/standby/0/REDACTED", function (req, res, next) {
+router.get("/standby/0/:adminPassword", requireAdmin, function (req, res, next) {
   res.header("Content-Type", "text/html; charset=utf-8");
   // 役職の振り分けを実行
   const allocateOptions = {
     method: "GET",
     json: true,
-    url: `${config.rootURL}/wereWolf/functions/allocate/REDACTED_OLD_API_KEY`,
+    url: `${config.rootURL}/wereWolf/functions/allocate/${adminApiKey()}`,
   };
   request(allocateOptions, function (error, response, allocateBody) {
     // チャットのリセットを実行
     const resetChatOptions = {
       method: "GET",
       json: true,
-      url: `${config.rootURL}/wereWolf/talks/reset/REDACTED_OLD_API_KEY`,
+      url: `${config.rootURL}/wereWolf/talks/reset/${adminApiKey()}`,
     };
     request(resetChatOptions, function (error, response, resetChatBody) {
       // フェーズのリセットを実行
       const resetPhaseOptions = {
         method: "GET",
         json: true,
-        url: `${config.rootURL}/wereWolf/phase/reset/REDACTED_OLD_API_KEY`,
+        url: `${config.rootURL}/wereWolf/phase/reset/${adminApiKey()}`,
       };
       request(resetPhaseOptions, function (error, response, resetPhaseBody) {
         // 連絡のリセットを実行
         const resetInfoOptions = {
           method: "GET",
           json: true,
-          url: `${config.rootURL}/wereWolf/infomations/reset/REDACTED_OLD_API_KEY`,
+          url: `${config.rootURL}/wereWolf/infomations/reset/${adminApiKey()}`,
         };
         request(resetInfoOptions, function (error, response, resetInfoBody) {
           // URLを定義
-          const targetURL = `/wereWolfGame/home/0/REDACTED`;
+          const targetURL = `/wereWolfGame/home/0/${adminPathPassword()}`;
           res.render("wereWolfGame/onload", {
             targetURL: targetURL,
           });
@@ -69,24 +90,24 @@ router.get("/standby/0/REDACTED", function (req, res, next) {
 });
 
 // ホーム画面を表示する
-router.get("/home/0/REDACTED", function (req, res, next) {
+router.get("/home/0/:adminPassword", requireAdmin, function (req, res, next) {
   res.header("Content-Type", "text/html; charset=utf-8");
   // 最新日の選択状況を取得
   const latestPhaseOptions = {
     method: "GET",
     json: true,
-    url: `${config.rootURL}/wereWolf/phase/get/latest/REDACTED_OLD_API_KEY`,
+    url: `${config.rootURL}/wereWolf/phase/get/latest/${adminApiKey()}`,
   };
   request(latestPhaseOptions, function (error, response, latestPhaseBody) {
     // メンバーの一覧を取得する。
     const memberListOptions = {
       method: "GET",
       json: true,
-      url: `${config.rootURL}/wereWolf/members/get/REDACTED_OLD_API_KEY`,
+      url: `${config.rootURL}/wereWolf/members/get/${adminApiKey()}`,
     };
     request(memberListOptions, function (error, response, memberListBody) {
       // ユーザー情報を定義
-      const userInfo = { id: 0, password: REDACTED };
+      const userInfo = { id: 0, password: config.adminPassword };
       const myInfo = { myInfo: { job_name: "管理者" } };
       //レスポンスを送る
       res.render("wereWolfGame/home", {
@@ -101,17 +122,17 @@ router.get("/home/0/REDACTED", function (req, res, next) {
 });
 
 // チャット画面を表示する
-router.get("/chat/0/REDACTED", function (req, res, next) {
+router.get("/chat/0/:adminPassword", requireAdmin, function (req, res, next) {
   res.header("Content-Type", "text/html; charset=utf-8");
   // メンバーの情報を取得する。
   const chatOptions = {
     method: "GET",
     json: true,
-    url: `${config.rootURL}/wereWolf/talks/get/REDACTED_OLD_API_KEY`,
+    url: `${config.rootURL}/wereWolf/talks/get/${adminApiKey()}`,
   };
   request(chatOptions, function (error, response, chatListBody) {
     // ユーザー情報を定義
-    const userInfo = { id: 0, password: REDACTED };
+    const userInfo = { id: 0, password: config.adminPassword };
     res.render("wereWolfGame/chat", {
       userInfo: userInfo,
       myInfo: { myInfo: { job_id: 1, died: 0 } },
@@ -123,13 +144,13 @@ router.get("/chat/0/REDACTED", function (req, res, next) {
 });
 
 // 役職画面を表示する
-router.get("/job/0/REDACTED", function (req, res, next) {
+router.get("/job/0/:adminPassword", requireAdmin, function (req, res, next) {
   res.header("Content-Type", "text/html; charset=utf-8");
   // 最新日の選択状況を取得
   const latestPhaseOptions = {
     method: "GET",
     json: true,
-    url: `${config.rootURL}/wereWolf/phase/get/latest/REDACTED_OLD_API_KEY`,
+    url: `${config.rootURL}/wereWolf/phase/get/latest/${adminApiKey()}`,
   };
   request(latestPhaseOptions, function (error, response, latestPhaseBody) {
     // 生存者一覧を取得する。
@@ -140,7 +161,7 @@ router.get("/job/0/REDACTED", function (req, res, next) {
     };
     request(memberListOptions, function (error, response, memberListBody) {
       // ユーザー情報を定義
-      const userInfo = { id: 0, password: REDACTED };
+      const userInfo = { id: 0, password: config.adminPassword };
       res.render("wereWolfGame/admin", {
         userInfo: userInfo,
         latestPhase: latestPhaseBody[0],
@@ -153,17 +174,17 @@ router.get("/job/0/REDACTED", function (req, res, next) {
 });
 
 // フェーズを進める。
-router.get("/nextPhase/0/REDACTED", function (req, res, next) {
+router.get("/nextPhase/0/:adminPassword", requireAdmin, function (req, res, next) {
   res.header("Content-Type", "text/html; charset=utf-8");
   // 最新日の選択状況を取得
   const nextPhaseOptions = {
     method: "GET",
     json: true,
-    url: `${config.rootURL}/wereWolf/phase/next/REDACTED_OLD_API_KEY`,
+    url: `${config.rootURL}/wereWolf/phase/next/${adminApiKey()}`,
   };
   request(nextPhaseOptions, function (error, response, nextPhaseBody) {
     // URLを定義
-    const targetURL = `/wereWolfGame/job/0/REDACTED`;
+    const targetURL = `/wereWolfGame/job/0/${adminPathPassword()}`;
     res.render("wereWolfGame/onload", {
       targetURL: targetURL,
     });
@@ -171,25 +192,25 @@ router.get("/nextPhase/0/REDACTED", function (req, res, next) {
 });
 
 // 処刑対象を選択。
-router.get("/execution/0/REDACTED/:tarId", function (req, res, next) {
+router.get("/execution/0/:adminPassword/:tarId", requireAdmin, function (req, res, next) {
   res.header("Content-Type", "text/html; charset=utf-8");
   const tarId = req.params.tarId;
   // 最新日を取得
   const latestDayOptions = {
     method: "GET",
     json: true,
-    url: `${config.rootURL}/wereWolf/phase/get/latest/REDACTED_OLD_API_KEY`,
+    url: `${config.rootURL}/wereWolf/phase/get/latest/${adminApiKey()}`,
   };
   request(latestDayOptions, function (error, response, latestDayBody) {
     // 処刑対象を更新
     const executionOptions = {
       method: "GET",
       json: true,
-      url: `${config.rootURL}/wereWolf/phase/update/execution/${tarId}/REDACTED_OLD_API_KEY`,
+      url: `${config.rootURL}/wereWolf/phase/update/execution/${tarId}/${adminApiKey()}`,
     };
     request(executionOptions, function (error, response, executionBody) {
       // URLを定義
-      const targetURL = `/wereWolfGame/job/0/REDACTED`;
+      const targetURL = `/wereWolfGame/job/0/${adminPathPassword()}`;
       res.render("wereWolfGame/onload", {
         targetURL: targetURL,
       });
@@ -198,7 +219,7 @@ router.get("/execution/0/REDACTED/:tarId", function (req, res, next) {
 });
 
 // 死亡通知を送る。
-router.get("/dead/0/REDACTED/:tarId/:type", function (req, res, next) {
+router.get("/dead/0/:adminPassword/:tarId/:type", requireAdmin, function (req, res, next) {
   res.header("Content-Type", "text/html; charset=utf-8");
   const tarId = req.params.tarId;
   const type = req.params.type;
@@ -206,11 +227,11 @@ router.get("/dead/0/REDACTED/:tarId/:type", function (req, res, next) {
   const executionOptions = {
     method: "GET",
     json: true,
-    url: `${config.rootURL}/wereWolf/functions/update/dead/${tarId}/${type}/REDACTED_OLD_API_KEY`,
+    url: `${config.rootURL}/wereWolf/functions/update/dead/${tarId}/${type}/${adminApiKey()}`,
   };
   request(executionOptions, function (error, response, executionBody) {
     // URLを定義
-    const targetURL = `/wereWolfGame/job/0/REDACTED`;
+    const targetURL = `/wereWolfGame/job/0/${adminPathPassword()}`;
     res.render("wereWolfGame/onload", {
       targetURL: targetURL,
     });
@@ -218,7 +239,7 @@ router.get("/dead/0/REDACTED/:tarId/:type", function (req, res, next) {
 });
 
 // ニュース画面を表示する
-router.get("/news/0/REDACTED", function (req, res, next) {
+router.get("/news/0/:adminPassword", requireAdmin, function (req, res, next) {
   res.header("Content-Type", "text/html; charset=utf-8");
   // ニュース一覧を取得する。
   const newsOptions = {
@@ -228,7 +249,7 @@ router.get("/news/0/REDACTED", function (req, res, next) {
   };
   request(newsOptions, function (error, response, newsListBody) {
     // ユーザー情報を定義
-    const userInfo = { id: 0, password: REDACTED };
+    const userInfo = { id: 0, password: config.adminPassword };
     res.render("wereWolfGame/news", {
       userInfo: userInfo,
       newsList: newsListBody,
@@ -238,7 +259,7 @@ router.get("/news/0/REDACTED", function (req, res, next) {
 });
 
 // 役職一覧を表示する
-router.get("/jobList/0/REDACTED", function (req, res, next) {
+router.get("/jobList/0/:adminPassword", requireAdmin, function (req, res, next) {
   res.header("Content-Type", "text/html; charset=utf-8");
   // ニュース一覧を取得する。
   const jobListOptions = {
@@ -248,7 +269,7 @@ router.get("/jobList/0/REDACTED", function (req, res, next) {
   };
   request(jobListOptions, function (error, response, jobListBody) {
     // ユーザー情報を定義
-    const userInfo = { id: 0, password: REDACTED };
+    const userInfo = { id: 0, password: config.adminPassword };
     res.render("wereWolfGame/jobList", {
       userInfo: userInfo,
       jobList: jobListBody,
@@ -258,7 +279,7 @@ router.get("/jobList/0/REDACTED", function (req, res, next) {
 });
 
 // 役職情報を表示する
-router.get("/jobInfo/0/REDACTED/:jobId", function (req, res, next) {
+router.get("/jobInfo/0/:adminPassword/:jobId", requireAdmin, function (req, res, next) {
   res.header("Content-Type", "text/html; charset=utf-8");
   const jobId = req.params.jobId;
   // 役職一覧を取得する。
@@ -269,7 +290,7 @@ router.get("/jobInfo/0/REDACTED/:jobId", function (req, res, next) {
   };
   request(jobListOptions, function (error, response, jobInfoBody) {
     // ユーザー情報を定義
-    const userInfo = { id: 0, password: REDACTED };
+    const userInfo = { id: 0, password: config.adminPassword };
     res.render("wereWolfGame/jobInfo", {
       userInfo: userInfo,
       jobInfo: jobInfoBody[0],
@@ -288,7 +309,7 @@ router.get("/home/:id/:password", function (req, res, next) {
   const latestPhaseOptions = {
     method: "GET",
     json: true,
-    url: `${config.rootURL}/wereWolf/phase/get/latest/REDACTED_OLD_API_KEY`,
+    url: `${config.rootURL}/wereWolf/phase/get/latest/${adminApiKey()}`,
   };
   request(latestPhaseOptions, function (error, response, latestPhaseBody) {
     // メンバーの情報を取得する。

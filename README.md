@@ -20,8 +20,14 @@ Node.js + Express 4、テンプレートは Jade、見た目は [Bootstrap 5](ht
 1. `public/conf/config.json` にバックエンドの URL を書く（`.gitignore` 済み）
 
    ```json
-   { "rootURL": "http://localhost:3000" }
+   {
+     "rootURL": "http://localhost:3000",
+     "adminPassword": "（管理者として入るパスワード。英数字の長い乱数にする）",
+     "adminApiKey": "（バックエンドの secret_keys 表の secret_key と同じ値）"
+   }
    ```
+
+   管理者は、ログイン画面で ID 0 と `adminPassword` で入ります。以前は管理者のパスワードと API キーがソースに書かれていて、公開リポジトリの履歴に残っているので、どちらも新しい値にしてください（バックエンドの README の「管理者のキーとパスワード」）。
 
 2. 起動する（バックエンドと同じ機械で動かすときは、`PORT` でポートを分けます）
 

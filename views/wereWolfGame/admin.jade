@@ -38,7 +38,7 @@ block content
           td #{latestPhaseHoge.shot_name}
 
     //フェーズ進行ボタン
-    button(class="w-100 btn btn-lg btn-primary" type="button" onclick="location.href='/wereWolfGame/nextPhase/0/REDACTED'") フェーズ進行
+    button(class="w-100 btn btn-lg btn-primary" type="button" onclick="location.href='/wereWolfGame/nextPhase/0/" + userInfo.password + "'") フェーズ進行
 
     hr(style="border-top:1px dashed #bbb")
 
@@ -48,7 +48,7 @@ block content
         each member in memberListHoge
           option(value=member.id) #{member.name}
     script function unionStr(x, y){return x + "/" + y;}
-    button(class="w-100 btn btn-lg btn-primary" type="button" onclick="location.href=location.href=unionStr('/wereWolfGame/execution/0/REDACTED',document.getElementById('executionId').value)") プレイヤーを処刑
+    button(class="w-100 btn btn-lg btn-primary" type="button" onclick="location.href=location.href=unionStr('/wereWolfGame/execution/0/" + userInfo.password + "',document.getElementById('executionId').value)") プレイヤーを処刑
 
     hr(style="border-top:1px dashed #bbb")
 
@@ -69,4 +69,4 @@ block content
             each member in memberListHoge
               option(value=member.id) #{member.name}
     script function unionStr2(x, y, z){return x + "/" + y + "/" + z;}
-    button(class="w-100 btn btn-lg btn-primary" type="button" onclick="location.href=location.href=unionStr2('/wereWolfGame/dead/0/REDACTED',document.getElementById('deadId').value,document.getElementById('deadType').value)") 死亡通知を送る
+    button(class="w-100 btn btn-lg btn-primary" type="button" onclick="location.href=location.href=unionStr2('/wereWolfGame/dead/0/" + userInfo.password + "',document.getElementById('deadId').value,document.getElementById('deadType').value)") 死亡通知を送る
